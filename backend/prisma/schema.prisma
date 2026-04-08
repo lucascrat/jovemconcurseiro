@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique
+  password_hash String
+  points        Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  progress      UserProgress[]
+  ranking       Ranking?
+}
+
+model Subject {
+  id          String   @id @default(uuid())
+  name        String   // Português, Matemática, etc.
+  level       String   // Fundamental, Medio, Superior
+  description String?
+  topics      Topic[]
+}
+
+model Topic {
+  id           String         @id @default(uuid())
+  subjectId    String
+  subject      Subject        @relation(fields: [subjectId], references: [id])
+  title        String
+  videoUrl     String?        // link do YouTube
+  content      String?        // Texto dinâmico
+  order        Int            @default(0)
+  questions    Question[]
+  userProgress UserProgress[]
+}
+
+model Question {
+  id            String   @id @default(uuid())
+  topicId       String
+  topic         Topic    @relation(fields: [topicId], references: [id])
+  banca         String   // Cebraspe, FGV, etc.
+  statement     String   // Enunciado
+  options       Json?    // Array de strings com alternativas (se multipla escolha)
+  correctAnswer String   // Resposta correta (ou Certo/Errado)
+  type          String   // 'MULTIPLE_CHOICE' ou 'RIGHT_WRONG'
+  explanation   String?
+}
+
+model UserProgress {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  topicId   String
+  topic     Topic    @relation(fields: [topicId], references: [id])
+  completed Boolean  @default(false)
+  score     Int      @default(0) // Acertos deste tópico
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, topicId])
+}
+
+model Ranking {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  position  Int
+  score     Int
+  updatedAt DateTime @updatedAt
+}
